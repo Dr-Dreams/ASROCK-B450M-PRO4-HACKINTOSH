@@ -1,342 +1,261 @@
-# OpenCore EFI for ASROCK-B450M-PRO4-HACKINTOSH
+# OpenCore EFI for ASRock B450M Pro4 (AMD Hackintosh)
 
 ![System Image](https://github.com/Dr-Dreams/ASROCK-B450M-PRO4-HACKINTOSH/blob/main/System_Image.png)
 
-## Table of contents
+**OpenCore:** 1.0.8  
+**Tested macOS:** Sequoia 15.8.1 (24H32)  
+**SMBIOS:** MacPro7,1
 
-- [My PC Specification](#my-specification)
-- [Software Compatibility](#Software-Compatibility)
-- [Hardware Compatibility](#Hardware-Compatibility)
-- [Installation](#Installation)
-- [BIOS Settings](#BIOS-Settings)
-- [PAT Patch](#PAT-Patch)
-- [MKL and Intel Fast Memset Patch](#MKL-and-Intel-Fast-Memset-Patch)
-- [DRMs support](#DRMs-support)
-- [Sleep](#Sleep)
-- [Virtualization](#Virtualization)
-- [Guides and troubleshooting](#Guides-and-troubleshooting)
-- [Credits](#Credits)
+## Contents
 
-## My Specification
+- [Hardware](#hardware)
+- [What works](#what-works)
+- [What's in the EFI](#whats-in-the-efi)
+- [Build your own EFI](#build-your-own-efi-alternative)
+- [Installation](#installation)
+- [Post-install](#post-install)
+- [Optional tweaks](#optional-tweaks)
+- [Updating](#updating)
+- [Troubleshooting](#troubleshooting)
+- [Credits](#credits)
 
-| **Component**  | **Model**                                                                                                                                                                                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CPU            | [AMD Ryzen 5 3500 @ 3.6GHz](https://www.amazon.in/Ryzen-Generation-Desktop-Processor-Socket/dp/B07YZR314W)                                                                                                                                      |
-| Motherboard    | [ASROCK B450M PRO4](https://www.asrock.com/mb/AMD/B450M%20Pro4/index.asp)                                                                                                                                                                       |
-| RAM            | [16GB (2 x 8GB) XPG ADATA GAMMIX D30 DDR4 8GB (1x8GB) 3200MHz](https://www.amazon.in/XPG-GAMMIX-3200MHz-Desktop-AX4U320038G16A-SR30/dp/B085HSGQ1Y/ref=sr_1_3?crid=3JML3P4T1FH0O&keywords=xpg&s=computers&sprefix=xpg+%2Ccomputers%2C203&sr=1-3) |
-| GPU            | [GIGABYTE RX 5500XT OC 8GB DUAL FAN](https://www.amazon.in/GIGABYTE-Radeon-Graphics-128-Bit-GV-R55XTOC-8GD/dp/B082BXG6Z5)                                                                                                                       |
-| Audio Chipset  | Realtek ALC892                                                                                                                                                                                                                                  |
-| Ethernet       | Realtek RTL8111                                                                                                                                                                                                                                 |
-| WiFi           | [TP-Link USB AC600 Adapter](https://www.amazon.in/TP-Link-Wireless-Adapter-Archer-T2U/dp/B07P681N66)                                                                                                                                            |
-| OS Disk (NVMe) | [Western Digital WD SN550 500GB NVMe](https://www.amazon.in/Western-Digital-SN550-Internal-WDS500G2B0C/dp/B07YFF3JCN?th=1)                                                                                                                      |
-| Audio Adapter  | [AROPANA USB 2IN1 Audio Adapter](https://www.amazon.in/AROPANA-Audio-Sound-Card-Black/dp/B07VDCBMDB)                                                                                                                                            |
+## Hardware
 
-**macOS version**: 14.0 \
-**OpenCore version**: 0.9.5 \
-**NOTE:-** If you dont't have usb audio adapter then use [VoodooHDA](https://sourceforge.net/projects/voodoohda/files/) and put that kext in "/Library/Extensions/" then restart your mac.[tutorial Video](https://www.youtube.com/watch?v=Cgd0nkjKUyE)
+| Component | Model |
+|---|---|
+| CPU | AMD Ryzen 5 3500 (6 cores) |
+| Motherboard | ASRock B450M Pro4 |
+| RAM | 16 GB (2 x 8 GB) XPG Gammix D30 3200 MHz |
+| GPU | Gigabyte RX 5500 XT OC 8 GB |
+| Onboard audio | Realtek ALC892 |
+| USB audio | Aropana USB 2-in-1 adapter |
+| Ethernet | Realtek RTL8111 |
+| Wi-Fi | TP-Link Archer T2U (AC600, USB) |
+| Storage | WD Blue SN550 500 GB NVMe |
 
-## Software Compatibility
+## What works
 
-- Sequoia (15.x)
-- Sonoma (14.x)
-- Ventura (13.x)
-- Monterey (12.x)
-- Big Sur (11.x)
-- Catalina (10.15.x)
-- Mojave (10.14.x)
-- High Sierra (10.13.x)
+| Feature | Status |
+|---|---|
+| Apple TV (DRM) | Working |
+| HDMI audio | Working, with Shaneee's PAT patch |
+| USB audio adapter | Recommended for sound and microphone |
+| 3.5 mm microphone | May not work properly on AMD |
+| Wi-Fi (USB) | Not covered by this EFI. It needs a separate third-party driver |
+| AirDrop and Handoff | Not available with this Wi-Fi adapter |
 
-**Used OpenCore version**: 1.0.7
+## What's in the EFI
 
-## Hardware Compatibility
+**ACPI**
 
-### Central Processing Unit (CPU)
+- `SSDT-EC-USBX-AMD.aml`: embedded controller and USB power
+- `SSDT-PLUG.aml`: CPU power management
+- `SSDT-USB-Reset.aml`: resets the USB hubs for mapping
 
-This EFI is compatible with all Ryzen and Athlon 2xxGE processors with
-[macOS-compatible peripherals](https://dortania.github.io/Anti-Hackintosh-Buyers-Guide/).
+**Drivers:** `HfsPlus`, `OpenRuntime`, `OpenCanopy`, `ResetNvramEntry`
 
-_Support for 15h (FX series), 16h (A series) and Threadripper CPUs is not covered here._
+**Kexts**
 
-### Graphical Processing Unit (GPU)
+| Kext | Purpose |
+|---|---|
+| Lilu | Base for other patching kexts |
+| VirtualSMC | SMC emulation |
+| WhateverGreen | Graphics and DRM fixes |
+| AppleALC | Onboard audio |
+| RealtekRTL8111 | Ethernet |
+| NVMeFix | NVMe power management |
+| RestrictEvents | CPU name and update fixes |
+| AppleMCEReporterDisabler | Prevents an AMD kernel panic |
+| AMDRyzenCPUPowerManagement | Ryzen power management |
+| SMCAMDProcessor | CPU sensors |
+| SMCRadeonSensors | GPU sensors |
+| USBMap | USB port map for this board |
 
-| **Model**  | **Compatible?**               |
-| ---------- | ----------------------------- |
-| Integrated | No                            |
-| Nvidia     | Partially <sup>1</sup>        |
-| AMD        | Yes <sup>2</sup> <sup>3</sup> |
+**Boot arguments**
 
-<sup>1</sup> Support for Nvidia GPUs was dropped in Monterey Beta 7, the only way to get it back is using [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher). Kepler series under correct [PAT Patch](#PAT-Patch). Others require WebDrivers which work only in High Sierra or are not supported. More details on [Dortania](https://dortania.github.io/GPU-Buyers-Guide/modern-gpus/nvidia-gpu.html).
+| Argument | Purpose |
+|---|---|
+| `agdpmod=pikera` | Fixes the black screen on Navi GPUs |
+| `unfairgva=1` | DRM setting |
+| `npci=0x3000` | PCI workaround. See [Optional tweaks](#optional-tweaks) |
 
-<sup>2</sup> Some R7 and R9 GPUs require FakeID. More details [here](https://dortania.github.io/Getting-Started-With-ACPI/Universal/spoof.html)
+## Build your own EFI (alternative)
 
-<sup>3</sup> Lexa series GPUs are not supported. Older than 7000 series are supported up to High Sierra (10.13), their support is not covered here.
+You can also build an EFI with these community tools, then tweak it to suit your PC. This helps most if your hardware differs from mine.
 
-For **AMD Navi 10 Series GPUs (RX 5500, RX 5600, RX 5700)** you need to add `agdpmod=pikera` to `boot-args` to fix the black screen issue.
+### [OpCore Simplify](https://github.com/lzhoang2801/OpCore-Simplify)
 
-[PAT Patch made by Shaneee](#PAT-Patch) is used by default. It improves GPU performance but it has a few caveats. Audio passed by HDMI or DisplayPort won't work or will be unstable. It also **may not** work with Nvidia GPUs.
+Creates an OpenCore EFI automatically from your hardware details, including kexts and ACPI patches. Treat the result as a starting point:
 
-If you want to control monitor's brightness or HDMI/DP audio volume you need to use [MonitorControl](https://github.com/MonitorControl/MonitorControl) for that.
+- Check GPU and macOS compatibility in the tool before building.
+- It disables System Integrity Protection (SIP) as part of its configuration. Check that setting if you want SIP on.
+- Check the SMBIOS model, CPU core patches, audio layout and boot arguments.
+- Map your own USB ports.
 
-### Laptops
+### [OCAuxiliaryTools (OCAT)](https://github.com/ic005k/OCAuxiliaryTools)
 
-All laptops with AMD CPUs are not supported due to integrated GPUs incompatbility.
+A graphical editor for `config.plist`. It can also help you back up your EFI and update OpenCore and kexts.
 
-### Motherboards
+- Back up your EFI before updating anything.
+- After saving, check the config with `ocvalidate` from the same OpenCore release as your EFI.
 
-| **Chipset**                  | **Details**                                                         |
-| ---------------------------- | ------------------------------------------------------------------- |
-| B550, A520                   | Requires _SSDT-CPUR_ to boot. [Details here.](#SSDT-CPUR)           |
-| B550, A520, B450, X470, X570 | `SetupVirtualMap` has to be [disabled](#Disabling-SetupVirtualMap). |
-| Other                        | Should be compatible out of the box.                                |
-
-#### _SSDT-CPUR_
-
-Follow these steps to properly install _SSDT-CPUR_.
-
-- Download from [here](https://github.com/naveenkrdy/Misc/blob/master/SSDTs/Compiled/SSDT-CPUR.aml).
-- Install it to your `OC/ACPI` directory.
-- Add it to your configuration file. Use ProperTree for simplicity.
-
-#### _Disabling SetupVirtualMap_
-
-To disable `SetupVirtualMap` simply go to `Booter -> Quirks -> SetupVirtualMap` in your configuration file and disable it. (Should be `false`).
-
-### Audio
-
-Follow these steps if your audio chipset is different than the one specified in the [Specification](#Specification).
-
-- Go [here](https://github.com/acidanthera/applealc/wiki/supported-codecs) to find your audio chipset codec. (Under _Codec_)
-  - If you can't find your codec on the list, then you probably have to use [VoodooHDA](https://sourceforge.net/projects/voodoohda/). This repository does not cover or support the use of VoodooHDA.
-- Under _Revisions and layouts_ you'll see bunch of numbers and layout ids.
-- Find your `boot-args` settings and look for `alcid=11`.
-- Try every layout id (except _0x_ values) one by one until it works.
-  - Example: `alcid=10` if `layout 10`
-
-_Caveats_:
-
-- External (USB) audio cards should work out of the box.
-- Microphone input (3.5mm Jack) won't work properly. Use USB/Bluetooth microphones instead.
-- If you have CPU with integrated GPU (even if you don't use it) your audio may be broken or unstable. You can try using [SpeedKeeper](https://github.com/astrihale/speedkeeper) but it's not guaranteed to fix your problem. The best solution is using external (USB) audio card.
-
-### Network
-
-If you experience any issues with your network connection, then your best bet would be to install a different kext, preferably from [here](https://dortania.github.io/OpenCore-Install-Guide/ktext.html#ethernet).
-
-If you use High Sierra and Realtek 8111 Ethernet Card then you should use [older version of kext](https://github.com/Mieze/RTL8111_driver_for_OS_X/releases/tag/v2.2.2).
-
-If you have issues with network card on Monterey or newer try adding `e1000=0` to `boots-args`.
-
-SmallTree kext does not work on Monterey for now. You can try [AppleIGB kext](https://cdn.discordapp.com/attachments/724618275971137568/879288441278435348/AppleIGB.kext.zip), it works on some systems. If it does not work you have to stay on Big Sur and wait for SmallTree's update.
-
-### WiFi and Bluetooth
-
-Only Apple Airport and Fenvi cards work out of the box. [Here](https://dortania.github.io/Wireless-Buyers-Guide/) you can list of all supported cards and needed kexts for them.
-
-Rembember that AirDrop, Handoff, etc. works only on cards with Broadcom chip.
+Neither tool guarantees a working system on the first try. Test from a USB stick, and read the [Dortania guide](https://dortania.github.io/OpenCore-Install-Guide/) to understand what was changed.
 
 ## Installation
 
-### Bootable USB
+> Back up your data first. Test from a USB stick before touching your internal drive.
 
-1. Follow [this guide](https://dortania.github.io/OpenCore-Install-Guide/installer-guide/) to create your bootable USB.
+### Step 1: BIOS settings
 
-2. Clone this repository and copy "BOOT" & "OC" directories to your "EFI" directory on your bootable USB. The structure should look somewhat like this: `EFI -> BOOT, OC`.
+| Option | Setting |
+|---|---|
+| SATA Mode | AHCI |
+| Above 4G Decoding | Enabled |
+| XHCI Hand-off | Enabled |
+| SVM | Enabled |
+| XMP profile | Enabled |
+| CSM | Disabled |
+| Resizable BAR | Disabled |
+| Secure Boot | Disabled |
+| Serial and Parallel ports | Disabled |
 
-### Modifying kernel patches
+Names can differ between BIOS versions. Skip any option you don't have.
 
-3. Modify Core Count patches to match your CPU's cores amount.
+### Step 2: Create the USB installer
 
-- Find four `algrey - Force cpuid_cores_per_package` patches under `Kernel -> Patch` in your config.
-- Modify these patches for your CPU physical cores. Change **first pair** of `00` in `Replace` of these patches to `Hex value` from below table.
+Follow the [Dortania installer guide](https://dortania.github.io/OpenCore-Install-Guide/installer-guide/) and choose macOS Sequoia.
 
-  - e. g. for Ryzen 7 1700 with 8 Cores three modified patches should look like:
-    - B8 **00** 0000 0000 -> B8 **08** 0000 0000
-    - BA **00** 0000 0000 -> BA **08** 0000 0000
-    - BA **00** 0000 0090 -> BA **08** 0000 0090
-    - BA **00** 0000 00 -> BA **08** 0000 00
+### Step 3: Copy the EFI
 
-| **Physical CPU cores** | **Hex value** |
-| ---------------------- | ------------- |
-| 4 Cores                | `04`          |
-| 6 Cores                | `06`          |
-| 8 Cores                | `08`          |
-| 12 Cores               | `0C`          |
-| 16 Cores               | `10`          |
-| 24 Cores               | `18`          |
-| 32 Cores               | `20`          |
+Download this repository. Copy `BOOT` and `OC` into the `EFI` folder on the USB stick's EFI partition:
 
-### SMBIOS
+```
+EFI
+├── BOOT
+└── OC
+```
 
-4. Use [this tool](https://github.com/corpnewt/GenSMBIOS) to generate your unique SMBIOS info.
+### Step 4: Add your own SMBIOS
 
-- SMBIOS has to be unique, you cannot use one present in this repository.
+Never reuse serial numbers from a public EFI.
 
-- Run the tool and select `Generate SMBIOS`.
-- Select the appropriate model for your hardware using the table below.
-- Go to [Apple Coverage](https://checkcoverage.apple.com/) and paste generated _Serial_. You need "Invalid Serial" or "Purchase Date not Validated" message. If you get something another you have to generate SMBIOS data and check it again.
-- Open _config.plist_ and search for `PlatformInfo -> Generic` and replace these values:
-  - _SystemProductName_ - Model
-  - _MLB_ - Board Serial
-  - _SystemSerialNumber_ - Serial
-  - _SystemUUID_ - SmUUID
-- _ROM_ entry should be set to your [network card's MAC address](https://www.wikihow.com/Find-the-MAC-Address-of-Your-Computer), without separators (e. g. `:`, `-`).
+1. Download [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS).
+2. Generate values for `MacPro7,1`.
+3. Open `OC/config.plist` with [ProperTree](https://github.com/corpnewt/ProperTree).
+4. Go to `PlatformInfo` → `Generic` and fill in:
 
-| **GPU Series**       | **Model**               |
-| -------------------- | ----------------------- |
-| AMD Navi Series      | iMacPro1,1 <sup>1</sup> |
-| AMD Vega Series      | iMacPro1,1 <sup>1</sup> |
-| AMD Polaris Series   | iMacPro1,1 <sup>1</sup> |
-| AMD Radeon R5/R7/R9  | MacPro6,1               |
-| AMD HD 8000 Series   | MacPro6,1               |
-| AMD HD 7000 Series   | MacPro6,1               |
-| Nvidia Kepler Series | MacPro7,1 <sup>2</sup>  |
+| Key | Value |
+|---|---|
+| `SystemSerialNumber` | Serial |
+| `MLB` | Board Serial |
+| `SystemUUID` | SmUUID |
+| `ROM` | Your Ethernet MAC address, without colons |
 
-<sup>1</sup> For Catalina and newer you can also use `MacPro7,1` if you have some issues (e. g. unfixable DRMs).
+Keep `MacPro7,1`. The included `USBMap.kext` is tied to this model.
 
-<sup>2</sup> For Catalina and older use `iMac14,2`.
+### Step 5: Check the CPU core count
 
-### Configuration
+**Ryzen 5 3500 users can skip this step.** It is already set to 6 cores.
 
-5. You should update your BIOS to the latest version and configure it appropriately. See [BIOS Settings](#BIOS-Settings) for details.
-6. Remember to verify your hardware and apply appropriate changes to your configuration file. See [Hardware Compatibility](#Hardware-compatibility) for details.
-7. Map your USB ports with [USBToolBox](https://github.com/USBToolBox/tool). Guide about it is available [here](https://github.com/USBToolBox/tool#usage). You have to do it from Windows.
-8. That's it! Now you can boot macOS installer.
+For another CPU, go to `Kernel` → `Patch` and edit the four `Force cpuid_cores_per_package` entries. Change only the second byte of `Replace` (shown here as `06`):
 
-### Post-Installation
+| Patch for | Replace value |
+|---|---|
+| 10.13-10.14 | `B8 06 00 00 00 00` |
+| 10.15-11.0 | `BA 06 00 00 00 00` |
+| 12.0-13.2 | `BA 06 00 00 00 90` |
+| 13.3+ | `BA 06 00 00 00` |
 
-9. Copy your EFI directory onto your main drive EFI partition, you'll be able to boot the system without your bootable USB.
-10. Apply [Ryzen patch script](/Resources/ryzen_patch.sh) - it solves MKL (Math Kernel Library) issues and sets correct sleep parameters.
-11. If you have `Unknown` instead of your CPU name in About this Mac go to `PlatformInfo -> Generic -> ProcessorType` in your configuration file. Set it to `3841` if your CPU has 8 or more physical cores, else set it to `1537`.
-12. When everything work you can disable verbose mode - then you will see Apple's logo instead of logs while booting. To do it you have to remove `-v debug=0x100 keepsyms=1` from `boot-args` in your configuration file.
+| Physical cores | 4 | 6 | 8 | 12 | 16 |
+|---|---|---|---|---|---|
+| Hex | `04` | `06` | `08` | `0C` | `10` |
 
-### Bootstrap
+A different motherboard also needs its own USB map and may need different ACPI files and settings.
 
-In general, enabling Bootstrap is not required, but it will protect your OpenCore from being overriden. \
-Remember to do not enable Bootstrap on pendrive - do it only after copying OpenCore to your disk's EFI.
+### Step 6: Install macOS
 
-13. Go to `Misc -> Boot -> LauncherOption` in your configuration file and set it to `Full`.
-14. Reboot your computer.
-15. Reboot PC again and go to your BIOS settings. In boot options you will see new boot entry named `OpenCore`. Set BIOS to boot from it, instead of your drive.
-16. It's done!
+1. Boot from the USB stick.
+2. In the OpenCore picker, choose the macOS installer.
+3. In Disk Utility, erase the target drive as **APFS** with a **GUID** partition map. This deletes everything on it.
+4. Install macOS. The PC restarts several times. Pick the macOS installer entry each time until your new volume appears.
 
-## BIOS Settings
+## Post-install
 
-| **Option**            | **Status**           |
-| --------------------- | -------------------- |
-| SATA Mode             | AHCI                 |
-| Above 4G Decoding     | Enabled <sup>1</sup> |
-| EHCI/XHCI Hand-off    | Enabled              |
-| SVM                   | Enabled              |
-| CSM                   | Disabled             |
-| Resizable BAR Support | Disabled             |
-| Secure Boot           | Disabled             |
-| Serial Port           | Disabled             |
-| Parallel Port         | Disabled             |
+### Boot without the USB stick
 
-<sup>1</sup> If you have this option in BIOS you must also remove `npci=0x2000` from `boot-args` in your configuration file.
+Mount the EFI partition of your internal drive (for example with [MountEFI](https://github.com/corpnewt/MountEFI)) and copy `BOOT` and `OC` into its `EFI` folder. If you dual-boot, don't delete the other folders there.
 
-**Some of these options may not exist in your firmware, just try to match it as closely as possible.**
+### Protect the boot entry (optional)
 
-**Before booting macOS remember to update BIOS to the latest version.**
+Only on the internal drive, set `Misc` → `Boot` → `LauncherOption` to `Full`.
 
-## PAT Patch
+### Fix apps that crash on AMD (optional)
 
-| **Shaneee's**                 | **Algrey's**             |
-| ----------------------------- | ------------------------ |
-| Much better GPU performance   | Worse GPU performance    |
-| May not work with Nvidia GPUs | Compatible with all GPUs |
-| HDMI/DP audio may not work    | HDMI/DP audio works      |
-| Enabled by default            | Disabled by default      |
+Some apps that use Intel's math library, including some Adobe apps, fail on AMD. These third-party scripts can help. Read them before running them:
 
-To switch to another patch look for `mtrr_update_action` in `config.plist`. Then set `Enabled` to `true` for the patch you want to use. Remember to set `Enabled` to `false` on the other PAT patch. Do not try to enable both at the same time, trust me, it won't work.
+- [Ryzen patch](https://github.com/mikigal/ryzen-hackintosh/blob/master/Resources/ryzen_patch.sh)
+- [Adobe patch](https://github.com/mikigal/ryzen-hackintosh/blob/master/Resources/adobe_patch.sh)
 
-## MKL and Intel Fast Memset Patch
+## Optional tweaks
 
-Some applications for macOS use MKL - Math Kernel Library. Unfortunately, it does not work on AMD CPUs natively - we need to patch it with [this script](https://github.com/mikigal/ryzen-hackintosh/blob/master/Resources/ryzen_patch.sh).
+Change one thing at a time and keep a working USB stick.
 
-There's also `intel_fast_memset` instruction which, obviously, doesn't exist on AMD systems. It's very common in Adobe software - you can simply fix it by running [this script](https://github.com/mikigal/ryzen-hackintosh/blob/master/Resources/adobe_patch.sh). Older versions of Adobe software (e. g. up to 22.3.1 for Photoshop) need it's [legacy version](https://github.com/mikigal/ryzen-hackintosh/blob/master/Resources/adobe_patch_legacy.sh). For details about Adobe patching check thead on [macos86.it](https://www.macos86.it/topic/4822-photoshop-after-effects-cc-2021-premiere-pro-cc-2021-154-amd-hackintosh-fix/).
+### Remove `npci`
 
-If you have problems while running script from file, try to copy and paste it's code to Terminal.
+With Above 4G Decoding enabled, you can try removing `npci=0x3000` from:
 
-## DRMs support
+`NVRAM` → `Add` → `7C436110-AB2A-4BBB-A880-FE41995C9F82` → `boot-args`
 
-DRMs are fixed by default only for Big Sur and newer versions. For older versions you have to:
+### Onboard audio is silent
 
-1.  Remove `unfairgva=1` from `boot-args` in your configuration file.
-2.  Go [here](https://github.com/acidanthera/WhateverGreen/blob/master/Manual/FAQ.Chart.md) to find correct value for your system.
-3.  Add parameter from _Mode_ to `boot-args` in your configuration file.
-    - If parameter from chart does not work try `shikigva=80` or `shikigva=16` - it's common to work even when chart says something another.
-4.  Test DRMs with Netflix in Safari or Apple TV+.
+The EFI uses layout 4. Add `alcid=1`, `alcid=7` or `alcid=11` to `boot-args` and test one at a time.
 
-## Sleep
+On macOS Tahoe, AppleHDA was removed, so use USB audio.
 
-Firstly, check if your sleep works out of the box. If it works, you can skip reading this section.
+### HDMI/DisplayPort audio is broken
 
-The most common reason of broken sleep on AMD systems are USB problems. \
-You have to map your USB ports. If you have working Windows instance I recommend [this tool](https://github.com/usbtoolbox/tool), otherwise you have to [do it manually](https://dortania.github.io/OpenCore-Post-Install/usb/#macos-and-the-15-port-limit). \
-After mapping remember to disable `Kernel -> Quriks -> XhciPortLimit` in your configuration file.
+Shaneee's PAT patch is enabled by default. **If your audio works, leave it alone.**
 
-If USB fixes does not help, probably something another is broken. You can read more detailed guide about it on [Dortania](https://dortania.github.io/OpenCore-Post-Install/universal/sleep.html).
+| | Shaneee (default) | Algrey |
+|---|---|---|
+| GPU performance | Better | Worse |
+| HDMI/DP audio | May not work | Works |
 
-## Virtualization
+To switch, find the `mtrr_update_action` entries marked `15.0+` under `Kernel` → `Patch`. Disable Shaneee's and enable Algrey's. Never enable both.
 
-### Prerequisites
+## Updating
 
-- Make sure you have `SVM` enabled in your BIOS settings.
+- **macOS:** make a backup and a working USB copy of your EFI first. Only 15.8.1 is listed here as tested.
+- **OpenCore and kexts:** update them together, then check your config with the `ocvalidate` tool from the **same** OpenCore release.
 
-| **Software**      | **Compatibility**                                                                                              |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| Parallels Desktop | Up to 13.1 unless AppleHV is used.<sup>1</sup> <sup>2</sup> <sup>3</sup>                                       |
-| VirtualBox        | Drastically decreased performance.                                                                             |
-| VMWare Fusion 10  | Only Catalina and older, for Catalina with [this patch](https://posts.boy.sh/vmware-fusion-catalina).          |
-| Docker            | Only [Docker in VirtualBox](https://github.com/sergeycherepanov/homebrew-docker-virtualbox) or Docker Toolbox. |
-| Android Emulator  | Only [Android-x86](https://www.android-x86.org/) with compatible VM software.                                  |
-| iOS Emulator      | Works out of the box.                                                                                          |
+## Troubleshooting
 
-<sup>1</sup> Parallels will not work by default on Big Sur and newer, you need to use `SYSTEM_VERSION_COMPAT=1` environment variable.
+| Problem | Try this |
+|---|---|
+| Black screen | Check that `agdpmod=pikera` is in `boot-args` |
+| Stuck or panic at boot | Add `-v keepsyms=1 debug=0x100` to `boot-args` and read the last lines |
+| Old settings still apply | Choose **Reset NVRAM** in the OpenCore picker |
+| Sleep or USB problems | Check the [USB mapping guide](https://dortania.github.io/OpenCore-Post-Install/usb/) |
 
-<sup>2</sup> Use [this](/Resources/Parallels%20Desktop%20Launcher.app.zip) launcher package to simplify the Parallels usage.
+More help:
 
-<sup>3</sup> Only Windows 10 Anniversary Update (build 1607) or older systems work.
-
-### Resource management
-
-You shouldn't add too much resources to your virtual machines, as it causes performance issues regardless of your hardware.
-
-Use the following configuration for best results.
-
-- Parallels Desktop 13.1
-- 4 CPU cores
-- 4GB - 8GB RAM
-- 1GB VRAM
-- 3D Acceleration: DirectX 9
-- OS: Windows 7 (SP1, build 7601) with Aero theme disabled.
-
-## Guides and troubleshooting
-
-- Creating USB installer: [\*click\*](https://dortania.github.io/OpenCore-Install-Guide/installer-guide/)
-- OpenCore configuration: [\*click\*](https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html)
-- Post-Install: [\*click\*](https://dortania.github.io/OpenCore-Post-Install/)
-- Troubleshooting: [\*click\*](https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/troubleshooting.html)
-- ACPI patching: [\*click\*](https://dortania.github.io/Getting-Started-With-ACPI/)
-
-If you have any other questions or issues, feel free to ask on [AMD-OSX Discord](https://discord.gg/EfCYAJW) or [Forum](https://forum.amd-osx.com).
-
-Due to the diversity of configurations, I am unable to assist with issues related to specific computer specifications. For troubleshooting, I recommend starting with inquiries on the AMD-OSX Discord.
-
-Please create an Issue on GitHub primarily for cases concerning more general problems.
+- [Dortania AMD Zen guide](https://dortania.github.io/OpenCore-Install-Guide/AMD/zen.html)
+- [AMD-OSX Discord](https://discord.gg/EfCYAJW)
+- [AMD-OSX Forum](https://forum.amd-osx.com)
 
 ## Credits
 
 - [Apple](https://apple.com) for macOS
-- [AMD-OSX Developers](https://github.com/AMD-OSX) for kernel patches for AMD CPUs
-- [Acidanthera](https://github.com/acidanthera) for OpenCore and most of used kexts
+- [AMD-OSX](https://github.com/AMD-OSX) for the AMD kernel patches
+- [Acidanthera](https://github.com/acidanthera) for OpenCore and most kexts
 - [Trulyspinach](https://github.com/trulyspinach) for Ryzen power management and monitoring kexts
-- [Mieze](https://github.com/Mieze) for RealtekRTL8111 kext
+- [Mieze](https://github.com/Mieze) for RealtekRTL8111
 - [DhinakG](https://github.com/USBToolBox) for USBToolBox
-- [XLNC](https://github.com/naveenkrdy) for Adobe patches for AMD CPUs and AppleMCEReportedDisabler kext
-- [Pavo](https://github.com/Pavo-IM) for research about AppleMCEReportedDisabler in Monterey
-- [tomnic](https://www.macos86.it/profile/69-tomnic/) for libfakeintel.dylib used by Adobe patches
-- [Dortania](https://github.com/dortania) for OpenCore configuration guides
-- [AMD-OSX Community](https://amd-osx.com) for support while making my Hackintosh
-- [SocketByte](https://github.com/SocketByte) for README maintenance and being a great friend :)
+- [XLNC](https://github.com/naveenkrdy) for the Adobe patches and AppleMCEReporterDisabler
+- [Pavo](https://github.com/Pavo-IM) for AppleMCEReporterDisabler research
+- [tomnic](https://www.macos86.it/profile/69-tomnic/) for libfakeintel.dylib
+- [mikigal](https://github.com/mikigal/ryzen-hackintosh) for the patch scripts
+- [Dortania](https://github.com/dortania) for the OpenCore guides
+- [lzhoang2801](https://github.com/lzhoang2801) for OpCore Simplify
+- [ic005k](https://github.com/ic005k) for OCAuxiliaryTools
+- [SocketByte](https://github.com/SocketByte) for README maintenance and being a great friend

@@ -2,6 +2,7 @@
 ._*
 
 # Other macOS junk
+.idea
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -10,3 +11,5 @@
 .fseventsd
 .TemporaryItems
 .VolumeIcon.icns
+APPLE
+Microsoft
